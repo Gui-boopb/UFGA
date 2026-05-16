@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UFGA - Universidade Federal de Águas Lindas de Goiás EAD</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+        body { font-family: 'Inter', sans-serif; background: #f8fafc; margin: 0; overflow: hidden; }
+        .gov-navy { background: linear-gradient(135deg, #0f2c59 0%, #06142e 100%); }
+        .sidebar-dark { background-color: #06142e; border-right: 1px solid #1e293b; }
+        .fade-in { animation: fadeIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .scale-up { animation: scaleUp 0.2s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+        @keyframes scaleUp { from { transform: scale(0.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .hover-card { transition: all 0.3s ease; }
+        .hover-card:hover { transform: translateY(-3px); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); }
+        .custom-scrollbar::-webkit-scrollbar { width: 6px; height: 6px; }
+        .custom-scrollbar::-webkit-scrollbar-thumb { background: #dac0a3; border-radius: 8px; }
+        
+        .editor-toolbar button { padding: 4px 8px; background: #f1f5f9; border-radius: 4px; font-weight: bold; font-size: 12px; color: #475569; border: 1px solid #e2e8f0; cursor: pointer;}
+        .editor-toolbar button:hover { background: #e2e8f0; }
+        .rich-editor { min-height: 120px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 0 0 8px 8px; background: #fff; font-size: 13px; outline: none; }
+        .rich-editor:focus { border-color: #0f2c59; }
+        
+        .toggle-checkbox:checked + .toggle-label { background-color: #10b981; }
+        .toggle-checkbox:checked ~ .dot { transform: translateX(100%); }
+    </style>
+</head>
+<body class="antialiased text-slate-800">
+
+    <div id="loading-screen" class="fixed inset-0 gov-navy z-[9999] flex flex-col items-center justify-center text-white transition-all duration-500">
+        <div class="relative w-20 h-20 mb-6">
+            <div class="absolute inset-0 rounded-full border-4 border-yellow-600/20"></div>
+            <div class="absolute inset-0 rounded-full border-4 border-t-yellow-500 animate-spin"></div>
+        </div>
+        <p class="text-xs font-bold tracking-widest uppercase text-slate-300 animate-pulse">Sincronizando Banco de Dados UFGA EAD...</p>
+    </div>
+
+    <div id="login-screen" class="hidden h-screen w-screen items-center justify-center bg-slate-50 p-4 absolute inset-0 z-50">
+        <div class="flex w-full max-w-4xl bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200/80 scale-up" style="height: 580px;">
+            <div class="hidden lg:flex w-1/2 gov-navy p-12 flex-col justify-center text-white relative text-center items-center">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/500px-Coat_of_arms_of_Brazil.svg.png" class="w-24 mb-6 drop-shadow-lg object-contain" alt="Brasão">
+                <h1 class="text-3xl font-black tracking-tight leading-tight mb-2">UFGA</h1>
+                <h2 class="text-lg font-medium text-slate-300">Universidade Federal de<br>Águas Lindas de Goiás</h2>
+                <p class="text-[#dac0a3] text-xs uppercase tracking-widest font-bold mt-6 border-t border-slate-700/50 pt-6">Ambiente Acadêmico Virtual</p>
+            </div>
+            <div class="w-full lg:w-1/2 p-12 flex flex-col justify-center bg-white">
+                <div class="mb-8">
+                    <h2 class="text-2xl font-bold text-slate-900 tracking-tight">Portal Integrado</h2>
+                    <p class="text-xs text-slate-500 mt-1">Insira suas credenciais institucionais para prosseguir.</p>
+                </div>
+                <form id="login-form" class="space-y-4" onsubmit="fazerLogin(event)">
+                    <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">E-mail Corporativo</label><input type="email" id="login-email" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#0f2c59] text-sm font-medium" required></div>
+                    <div><label class="block text-[10px] font-bold text-slate-400 uppercase mb-1.5">Senha de Acesso</label><input type="password" id="login-senha" class="w-full p-3.5 bg-slate-50 border border-slate-200 rounded-xl outline-none focus:ring-2 focus:ring-[#0f2c59] text-sm font-medium" required></div>
+                    <button type="submit" class="w-full bg-[#0f2c59] hover:bg-[#06142e] text-white font-bold py-3.5 rounded-xl uppercase tracking-wider text-xs shadow-lg mt-4 transition-colors">Entrar no Sistema</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="app-root" class="flex h-screen w-screen hidden">
+        <aside class="w-64 sidebar-dark text-slate-300 flex flex-col z-20">
+            <div class="p-5 border-b border-slate-800/60 flex items-center gap-3 bg-slate-950/40">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/500px-Coat_of_arms_of_Brazil.svg.png" class="w-7 text-center" alt="Brasão">
+                <div><h2 class="font-black text-sm text-white tracking-wider">UFGA EAD</h2><p class="text-[9px] text-[#dac0a3] uppercase font-bold tracking-widest">Painel Operacional</p></div>
+            </div>
+            <nav id="sidebar-menu" class="p-3 space-y-1 flex-1 custom-scrollbar overflow-y-auto mt-2"></nav>
+            <div class="p-4 border-t border-slate-800/60 bg-slate-950/20">
+                <button onclick="location.reload()" class="w-full py-2.5 bg-rose-500/10 text-rose-400 hover:bg-rose-600 hover:text-white rounded-xl font-bold text-xs transition-colors"><i class="fas fa-power-off mr-1"></i> Sair do Painel</button>
+            </div>
+        </aside>
+
+        <main class="flex-1 flex flex-col overflow-hidden bg-slate-50">
+            <header class="h-16 bg-white border-b px-6 flex items-center justify-between shadow-sm z-10">
+                <div class="flex items-center"><span id="role-tag" class="px-2 py-0.5 bg-blue-50 text-blue-700 rounded-md text-[9px] font-black uppercase border border-blue-200"></span><h2 id="view-title" class="text-xs font-black text-slate-800 ml-3 uppercase tracking-widest"></h2></div>
+                <div class="flex items-center gap-3"><div class="text-right"><p id="user-display-name" class="text-xs font-bold text-slate-900"></p><p id="user-display-email" class="text-[10px] text-slate-400 font-mono mt-0.5"></p></div><div id="avatar-circle" class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#0f2c59] to-[#dac0a3] flex items-center justify-center font-bold text-xs text-white uppercase shadow-md"></div></div>
+            </header>
+            <div id="main-content" class="flex-1 overflow-y-auto p-6 custom-scrollbar relative"></div>
+        </main>
+    </div>
+
+    <script>
+        // URL Oficial Fixada e Blindada do Web App do Google Apps Script
+        const googleUrl = 'https://script.google.com/macros/s/AKfycbxftCx1F5yXVdqC_M3JM5n3z9OwYfjg8hXZPUI-nNaSiUUov_ewAGI_hwFQonePVh0o/exec';
+        
+        let db = { professores: [], alunos: [], turmas: [], deveres: [], entregas: [], mensagens: [], notas: [] };
+        let currentUser = null; 
+        let editUserId = null; // Armazena o ID do usuário em edição para evitar duplicações
+
+        function formatarTexto(comando) { document.execCommand(comando, false, null); }
+
+        async function loadDB() {
+            document.getElementById('loading-screen').classList.remove('hidden');
+            const sheets = ['professores', 'alunos', 'turmas', 'deveres', 'entregas', 'mensagens', 'notas'];
+            try {
+                const results = await Promise.all(sheets.map(async (s) => {
+                    try { const response = await fetch(`${googleUrl}?sheet=${s}`); return await response.json(); } 
+                    catch (e) { return []; }
+                }));
+                sheets.forEach((s, i) => { db[s] = results[i] || []; });
+            } catch (err) { console.error("Erro geral na sincronização:", err); } 
+            finally {
+                document.getElementById('loading-screen').classList.add('hidden');
+                if(!currentUser) document.getElementById('login-screen').classList.replace('hidden', 'flex');
+            }
+        }
+
+        function fazerLogin(event) {
+            event.preventDefault();
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const senha = document.getElementById('login-senha').value.trim();
+
+            if(email === 'admin@ufga.br' && senha === '123') return iniciarSessao('admin', { id: 'admin', nome: 'Administrador Geral', email });
+            
+            const prof = db.professores.find(x => String(x.email).toLowerCase() === email && String(x.senha) === senha);
+            if(prof) { if(prof.status === 'inativo') return alert("Sua conta está inativa."); return iniciarSessao('professor', prof); }
+            
+            const alu = db.alunos.find(x => String(x.email).toLowerCase() === email && String(x.senha) === senha);
+            if(alu) { if(alu.status === 'inativo') return alert("Sua conta está inativa."); return iniciarSessao('aluno', alu); }
+            
+            alert("Usuário ou senha incorretos.");
+        }
+
+        function iniciarSessao(role, data) {
+            currentUser = { role, data };
+            document.getElementById('login-screen').classList.replace('flex', 'hidden');
+            document.getElementById('app-root').classList.remove('hidden');
+            document.getElementById('user-display-name').innerText = data.nome;
+            document.getElementById('user-display-email').innerText = data.email;
+            document.getElementById('avatar-circle').innerText = data.nome.substring(0,2);
+            document.getElementById('role-tag').innerText = role;
+            renderMenu(); 
+            carregarTela(role === 'admin' ? 'turmas' : (role === 'professor' ? 'lancar_dever' : 'meus_deveres'));
+        }
+
+        function renderMenu() {
+            const menu = document.getElementById('sidebar-menu'); let mHtml = '';
+            const btn = (v, icon, label) => `<button onclick="carregarTela('${v}')" class="w-full text-left px-4 py-3 hover:bg-slate-900 rounded-xl flex items-center gap-3 font-semibold text-xs text-slate-400 hover:text-white transition-colors"><i class="fas ${icon} w-4 text-center text-[#dac0a3]"></i>${label}</button>`;
+            
+            if(currentUser.role === 'admin') {
+                mHtml += btn('turmas', 'fa-layer-group', 'Gestão de Turmas');
+                mHtml += btn('professores', 'fa-user-tie', 'Controle de Professores');
+                mHtml += btn('alunos', 'fa-user-graduate', 'Controle de Alunos');
+            } else if(currentUser.role === 'professor') {
+                mHtml += btn('lancar_dever', 'fa-calendar-plus', 'Enviar Deveres/Tarefas');
+                mHtml += btn('avaliar_entregas', 'fa-inbox', 'Deveres Recebidos');
+                mHtml += btn('sia_notas', 'fa-check-double', 'Pauta Escolar / Notas');
+            } else if(currentUser.role === 'aluno') {
+                mHtml += btn('meus_deveres', 'fa-book-open', 'Minhas Atividades');
+                mHtml += btn('boletim_aluno', 'fa-file-alt', 'Meu Boletim Oficial');
+            }
+            mHtml += btn('mensageiro', 'fa-comments', 'Mural de Avisos');
+            menu.innerHTML = mHtml;
+        }
+
+        function carregarTela(view) {
+            const titleEl = document.getElementById('view-title'); const content = document.getElementById('main-content'); let html = '';
+            editUserId = null; 
+
+            if(view === 'mensageiro') { titleEl.innerText = "Mural Coletivo Interativo"; html = renderMensageiro(); }
+            else if(currentUser.role === 'admin') {
+                if(view === 'professores') { titleEl.innerText = "Painel Administrativo - Professores"; html = renderAdminPessoas('professores'); }
+                if(view === 'alunos') { titleEl.innerText = "Painel Administrativo - Alunos"; html = renderAdminPessoas('alunos'); }
+                if(view === 'turmas') { titleEl.innerText = "Alocação de Turmas e Disciplinas"; html = renderAdminTurmas(); }
+            } else if(currentUser.role === 'professor') {
+                if(view === 'lancar_dever') { titleEl.innerText = "Formulário de Postagem de Deveres"; html = renderLancarDever(); }
+                if(view === 'avaliar_entregas') { titleEl.innerText = "Repositório de Respostas de Alunos"; html = renderAvaliarEntregas(); }
+                if(view === 'sia_notas') { titleEl.innerText = "Diário de Notas Oficial (AV1 a AV4)"; html = renderPautaProfessor(); }
+            } else if(currentUser.role === 'aluno') {
+                if(view === 'meus_deveres') { titleEl.innerText = "Minha Agenda de Tarefas Pendentes"; html = renderAmbienteAluno(); }
+                if(view === 'boletim_aluno') { titleEl.innerText = "Rendimento Acadêmico Digital"; html = renderBoletimAluno(); }
+            }
+            content.innerHTML = html;
+            if((view === 'professores' || view === 'alunos') && currentUser.role === 'admin') gerarCheckboxesTurmas('caixas-turmas', '');
+        }
+
+        async function mandarFetch(payload) { 
+            await fetch(googleUrl, { method: 'POST', mode: 'no-cors', body: JSON.stringify(payload) }); 
+        }
+
+        function gerarCheckboxesTurmas(idContainer, turmasSelecionadas) {
+            const container = document.getElementById(idContainer); if(!container) return;
+            const selArray = String(turmasSelecionadas||'').split(',').map(x=>x.trim());
+            if(db.turmas.length === 0) { container.innerHTML = '<span class="text-[10px] text-slate-400">Nenhuma disciplina cadastrada.</span>'; return; }
+            container.innerHTML = db.turmas.map(t => {
+                const isChecked = selArray.includes(t.id) ? 'checked' : '';
+                return `<label class="flex items-center gap-2 p-2 bg-white border rounded-lg hover:bg-slate-50 cursor-pointer text-[10px] font-bold text-slate-700"><input type="checkbox" value="${t.id}" class="chk-turma w-3 h-3 text-[#0f2c59]" ${isChecked}>${t.nome} <span class="text-slate-400 font-mono">(${t.id})</span></label>`;
+            }).join('');
+        }
+
+        function pegarTurmasMarcadas(idContainer) {
+            return Array.from(document.getElementById(idContainer).querySelectorAll('.chk-turma:checked')).map(cb => cb.value).join(',');
+        }
+
+        // =====================================
+        // TURMAS
+        // =====================================
+        function renderAdminTurmas() {
+            return `
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 fade-in">
+                    <div class="bg-white p-6 border rounded-2xl shadow-sm space-y-4 h-fit">
+                        <h3 class="text-xs font-black uppercase text-slate-800 border-b pb-2">Registrar Nova Turma</h3>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Código Identificador</label><input type="text" id="adm-t-id" class="w-full p-2 border rounded text-xs bg-slate-50 font-mono font-bold text-blue-700" value="TRM-${Math.floor(Math.random()*9000)+1000}"></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Nome da Disciplina</label><input type="text" id="adm-t-nome" class="w-full p-2 border rounded text-xs outline-none focus:border-[#0f2c59]"></div>
+                        <button onclick="salvarTurma()" class="w-full py-3 bg-[#0f2c59] text-white font-bold rounded-xl text-xs uppercase hover:bg-[#06142e] transition-colors">Salvar Código</button>
+                    </div>
+                    <div class="xl:col-span-2 bg-white border rounded-2xl shadow-sm overflow-hidden p-4">
+                        <table class="w-full text-left text-xs"><thead class="bg-slate-50 uppercase font-bold text-slate-500"><tr><th class="p-3">Código</th><th class="p-3">Disciplina / Turma</th><th class="p-3 text-center">Ação</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${db.turmas.map(t => `<tr><td class="p-3 font-mono font-bold text-slate-700">${t.id}</td><td class="p-3 font-bold">${t.nome}</td><td class="p-3 text-center"><button onclick="removerItemGeral('turmas','${t.id}','turmas')" class="text-rose-500 hover:text-rose-700"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table>
+                    </div>
+                </div>`;
+        }
+
+        async function salvarTurma() {
+            const id = document.getElementById('adm-t-id').value; const nome = document.getElementById('adm-t-nome').value.trim();
+            if(!nome) return alert("Insira o nome da disciplina.");
+            const item = { sheet: 'turmas', action: 'insert', id, nome };
+            db.turmas.push(item); await mandarFetch(item); await loadDB(); carregarTela('turmas');
+        }
+
+        // =====================================
+        // EDIÇÃO AUTOMATIZADA DE USUÁRIOS (BLINDADO)
+        // =====================================
+        function renderAdminPessoas(tipo) {
+            const isProf = tipo === 'professores';
+            return `
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6 fade-in">
+                    <div class="bg-white p-6 border rounded-2xl shadow-sm space-y-4 h-fit">
+                        <h3 id="form-user-title" class="text-xs font-black uppercase text-slate-800 border-b pb-2">Cadastrar Novo Registro</h3>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Código de Matrícula (ID)</label><input type="text" id="adm-p-id" class="w-full p-2 border rounded text-xs bg-slate-100 font-mono font-bold text-[#0f2c59]" readonly value="${isProf?'PRF':'ALU'}-${Math.floor(Math.random()*90000)+10000}"></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Nome Completo</label><input type="text" id="adm-p-nome" class="w-full p-2 border rounded text-xs outline-none focus:border-[#0f2c59]" required></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">E-mail Institucional</label><input type="email" id="adm-p-email" class="w-full p-2 border rounded text-xs outline-none focus:border-[#0f2c59]" required></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Senha</label><input type="text" id="adm-p-senha" class="w-full p-2 border rounded text-xs outline-none focus:border-[#0f2c59]" value="123456"></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Vincular Disciplinas</label><div id="caixas-turmas" class="bg-slate-50 p-2 border rounded-xl max-h-32 overflow-y-auto space-y-1 custom-scrollbar"></div></div>
+                        <div><label class="text-[9px] font-black uppercase mb-1 block">Status</label><select id="adm-p-status" class="w-full p-2 border rounded text-xs bg-white font-bold"><option value="ativo">Ativo</option><option value="inativo">Inativo</option></select></div>
+                        <button id="btn-user-submit" onclick="salvarPessoa('${tipo}')" class="w-full py-3 bg-[#0f2c59] text-white font-bold rounded-xl text-xs uppercase hover:bg-[#06142e] transition-all shadow-md">Gravar no Banco</button>
+                    </div>
+                    <div class="xl:col-span-2 bg-white border rounded-2xl shadow-sm overflow-hidden p-4">
+                        <table class="w-full text-left text-xs"><thead class="bg-slate-50 text-slate-500 uppercase font-bold"><tr><th class="p-3">ID / Código</th><th class="p-3">Nome / E-mail</th><th class="p-3">Grade do Usuário</th><th class="p-3 text-center">Ações</th></tr></thead>
+                        <tbody class="divide-y divide-slate-100">${db[tipo].map(p => `<tr><td class="p-3 font-mono font-bold text-slate-600">${p.id}</td><td class="p-3 font-bold">${p.nome}<br><span class="text-[10px] font-mono text-slate-400 font-normal">${p.email}</span></td><td class="p-3"><span class="bg-blue-50 text-blue-700 px-2 py-0.5 rounded text-[9px] font-bold break-all">${p.turmas||'Nenhuma alocação'}</span></td><td class="p-3 text-center flex justify-center gap-1"><button onclick="abrirEdicaoUsuario('${tipo}','${p.id}')" class="bg-amber-500 hover:bg-amber-600 text-white px-2 py-1 rounded text-[10px] font-bold transition-colors"><i class="fas fa-user-edit"></i> Editar</button><button onclick="removerItemGeral('${tipo}','${p.id}','${tipo}')" class="bg-rose-100 text-rose-600 p-1.5 rounded hover:bg-rose-200"><i class="fas fa-trash"></i></button></td></tr>`).join('')}</tbody></table>
+                    </div>
+                </div>`;
+        }
+
+        function abrirEdicaoUsuario(tipo, id) {
+            const user = db[tipo].find(u => u.id === id); if(!user) return;
+            editUserId = id; // Configura o estado para edição
+            document.getElementById('form-user-title').innerText = "Modificar Dados Cadastrais";
+            document.getElementById('adm-p-id').value = user.id;
+            document.getElementById('adm-p-nome').value = user.nome;
+            document.getElementById('adm-p-email').value = user.email;
+            document.getElementById('adm-p-senha').value = user.senha;
+            document.getElementById('adm-p-status').value = user.status || 'ativo';
+            gerarCheckboxesTurmas('caixas-turmas', user.turmas);
+            
+            const btn = document.getElementById('btn-user-submit');
+            btn.innerText = "Salvar Alterações Reais";
+            btn.className = "w-full py-3 bg-amber-500 text-white font-bold rounded-xl text-xs uppercase hover:bg-amber-600 transition-all shadow-md";
+        }
+
+        async function salvarPessoa(tipo) {
+            const id = document.getElementById('adm-p-id').value;
+            const nome = document.getElementById('adm-p-nome').value.trim();
+            const email = document.getElementById('adm-p-email').value.trim();
+            const senha = document.getElementById('adm-p-senha').value.trim();
+            const status = document.getElementById('adm-p-status').value;
+            const tStr = pegarTurmasMarcadas('caixas-turmas');
+
+            if(!nome || !email || !senha) return alert("Preencha todos os campos.");
+
+            // O Back-end usa o ID existente para dar Update automático se editUserId não for nulo
+            const item = { sheet: tipo, action: editUserId ? 'update' : 'insert', id, nome, email, senha, turmas: tStr, status };
+            
+            await mandarFetch(item);
+            await loadDB();
+            carregarTela(tipo);
+            alert("Informações gravadas/atualizadas com absoluto sucesso!");
+        }
+
+        async function removerItemGeral(sheet, id, view) {
+            if(!confirm("Deseja expurgar permanentemente este registro?")) return;
+            await mandarFetch({sheet, action: 'delete', id});
+            await loadDB();
+            carregarTela(view);
+        }
+
+        // =====================================
+        // MURAL DE AVISOS
+        // =====================================
+        function renderMensageiro() {
+            return `
+                <div class="max-w-4xl mx-auto flex flex-col h-[78vh] bg-white border rounded-2xl overflow-hidden shadow-sm fade-in">
+                    <div class="bg-slate-900 p-4 text-white flex items-center justify-between">
+                        <h2 class="font-black text-xs uppercase tracking-widest"><i class="fas fa-bullhorn text-[#dac0a3] mr-2"></i> Quadro Informativo da Reitoria e Docentes</h2>
+                    </div>
+                    <div class="flex-1 bg-slate-50 p-6 overflow-y-auto space-y-4 custom-scrollbar">
+                        ${db.mensagens.map(m => `
+                            <div class="bg-white p-4 rounded-xl border shadow-xs ${m.remetente === currentUser.data.nome ? 'border-l-4 border-l-[#0f2c59]' : ''}">
+                                <div class="flex justify-between items-center mb-1.5"><span class="font-bold text-[11px] text-[#0f2c59] uppercase"><i class="fas fa-user-circle mr-1"></i> ${m.remetente}</span><span class="text-[9px] text-slate-400 font-mono">${m.data || ''}</span></div>
+                                <div class="text-xs text-slate-700 leading-relaxed">${m.texto}</div>
+                            </div>
+                        `).join('') || '<div class="text-center text-slate-400 font-bold pt-12 text-xs uppercase">Nenhum aviso ativo.</div>'}
+                    </div>
+                    <div class="p-4 border-t bg-white">
+                        <div class="editor-toolbar flex gap-1 mb-2">
+                            <button onclick="formatarTexto('bold')"><i class="fas fa-bold"></i></button>
+                            <button onclick="formatarTexto('italic')"><i class="fas fa-italic"></i></button>
+                            <button onclick="formatarTexto('underline')"><i class="fas fa-underline"></i></button>
+                        </div>
+                        <div id="msg-texto" class="rich-editor border rounded-xl bg-slate-50 min-h-[70px]" contenteditable="true"></div>
+                        <div class="text-right mt-3"><button onclick="enviarMensagem()" class="bg-[#0f2c59] hover:bg-[#06142e] text-white px-5 py-2.5 rounded-xl text-xs font-bold uppercase shadow transition-colors">Publicar Agora</button></div>
+                    </div>
+                </div>`;
+        }
+
+        async function enviarMensagem() {
+            const txt = document.getElementById("msg-texto").innerHTML.trim();
+            if(!txt || txt === "<br>") return alert("Escreva algo.");
+            const msg = { sheet: 'mensagens', action: 'insert', id: 'MSG-' + Date.now(), remetente: currentUser.data.nome, texto: txt, data: new Date().toLocaleString('pt-BR') };
+            db.mensagens.push(msg); await mandarFetch(msg); carregarTela('mensageiro');
+        }
+
+        // =====================================
+        // DOCENTE - ENVIO E GERENCIAMENTO DE DEVERES
+        // =====================================
+        function renderLancarDever() {
+            const tFiltradas = db.turmas.filter(x => String(currentUser.data.turmas).includes(x.id));
+            return `
+                <div class="bg-white p-8 border rounded-3xl max-w-3xl mx-auto shadow-xs fade-in">
+                    <h3 class="text-xs font-black uppercase text-slate-800 border-b pb-4 mb-6"><i class="fas fa-mail-forward text-[#dac0a3] mr-2"></i> Criar Atividade Acadêmica (Dever de Casa)</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="col-span-2"><label class="text-[10px] font-black text-slate-400 uppercase mb-1 block">Nome do Trabalho / Dever</label><input type="text" id="d-titulo" class="w-full p-3 border rounded-xl text-xs outline-none focus:border-[#0f2c59]"></div>
+                        <div><label class="text-[10px] font-black text-slate-400 uppercase mb-1 block">Disciplina Alvo</label><select id="d-turma" class="w-full p-3 border rounded-xl text-xs outline-none bg-slate-50 font-bold">${tFiltradas.map(x=>`<option value="${x.id}">${x.nome} (${x.id})</option>`).join('')}</select></div>
+                        <div><label class="text-[10px] font-black text-slate-400 uppercase mb-1 block">Prazo Final de Recebimento</label><input type="date" id="d-data" class="w-full p-3 border rounded-xl text-xs outline-none bg-slate-50 font-bold"></div>
+                        <div class="col-span-2 mt-2">
+                            <label class="text-[10px] font-black text-slate-400 uppercase mb-1 block">Enunciado / Descritivo Técnico</label>
+                            <div class="border rounded-t-xl bg-slate-100 p-2 editor-toolbar flex gap-1 border-b-0">
+                                <button onclick="formatarTexto('bold')"><i class="fas fa-bold"></i></button><button onclick="formatarTexto('italic')"><i class="fas fa-italic"></i></button><button onclick="formatarTexto('underline')"><i class="fas fa-underline"></i></button>
+                            </div>
+                            <div id="d-texto" class="rich-editor" contenteditable="true"></div>
+                        </div>
+                    </div>
+                    <button onclick="salvarAtividade()" class="w-full py-3.5 bg-[#0f2c59] text-white font-black rounded-xl text-xs uppercase shadow hover:bg-[#06142e] transition-colors">Disparar para Grade de Alunos</button>
+                </div>`;
+        }
+
+        async function salvarAtividade() {
+            const titulo = document.getElementById('d-titulo').value.trim(); 
+            const data = document.getElementById('d-data').value;
+            const tId = document.getElementById('d-turma').value;
+            const desc = document.getElementById('d-texto').innerHTML;
+            if(!titulo || !data || !tId) return alert("Forneça título, prazo e disciplina destino.");
+
+            const item = { sheet: 'deveres', action: 'insert', id: 'DEV-' + Date.now(), titulo, turma_id: tId, professor_id: currentUser.data.id, data_limite: data, descricao: desc };
+            db.deveres.push(item); 
+            await mandarFetch(item); 
+            alert("Dever enviado com sucesso para a agenda de todos os alunos!"); 
+            carregarTela('lancar_dever');
+        }
+
+        function renderAvaliarEntregas() {
+            const tIds = String(currentUser.data.turmas).split(',').map(x=>x.trim());
+            const tarefas = db.deveres.filter(d => tIds.includes(d.turma_id));
+            const ent = db.entregas.filter(e => tarefas.some(t => t.id === e.dever_id));
+            return `
+                <div class="max-w-4xl mx-auto fade-in">
+                    <h2 class="text-xs font-black uppercase mb-4 border-b pb-2 text-slate-800">Respostas e Links Protocolados pelos Estudantes</h2>
+                    <div class="space-y-3">
+                        ${ent.map(e => {
+                            const d = tarefas.find(x=>x.id===e.dever_id); const a = db.alunos.find(x=>x.id===e.aluno_id);
+                            return `<div class="bg-white p-4 border rounded-xl shadow-xs flex items-center justify-between"><div><span class="text-[9px] bg-slate-100 text-slate-600 font-bold px-2 py-0.5 rounded">${d?.turma_id}</span><h4 class="font-bold text-xs text-slate-800 mt-1">${d?.titulo}</h4><p class="text-[10px] text-slate-500">Aluno(a): <b>${a?.nome || 'Não identificado'}</b></p></div><a href="${e.arquivo_url}" target="_blank" class="bg-blue-50 text-blue-700 px-3 py-1.5 rounded-lg text-[11px] font-bold border border-blue-200 hover:bg-blue-100"><i class="fas fa-external-link-alt mr-1"></i> Inspecionar Arquivo</a></div>`;
+                        }).join('') || '<div class="p-8 text-center font-bold text-slate-400 bg-white border border-dashed rounded-xl text-xs uppercase">Nenhum arquivo de resposta postado até o momento.</div>'}
+                    </div>
+                </div>`;
+        }
+
+        // =====================================
+        // NOVO DIÁRIO DE NOTAS (TOTALMENTE FUNCIONAL E ESTÁVEL)
+        // =====================================
+        function renderPautaProfessor() {
+            const turmasProf = db.turmas.filter(x => String(currentUser.data.turmas).includes(x.id));
+            if(turmasProf.length === 0) return `<div class="text-center p-8 text-slate-400 font-bold text-xs uppercase">Você não possui turmas associadas à sua conta.</div>`;
+            
+            let html = `<div class="max-w-6xl mx-auto fade-in space-y-6">`;
+
+            turmasProf.forEach(turma => {
+                const alunos = db.alunos.filter(a => String(a.turmas).includes(turma.id));
+                html += `
+                    <div class="bg-white border rounded-2xl shadow-sm overflow-hidden">
+                        <div class="bg-slate-900 p-4 text-white flex justify-between items-center"><h3 class="text-xs font-black uppercase tracking-wider">${turma.nome}</h3><span class="text-[10px] font-mono text-[#dac0a3]">${turma.id}</span></div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs whitespace-nowrap">
+                                <thead class="bg-slate-50 uppercase text-slate-500 border-b text-[10px]">
+                                    <tr>
+                                        <th class="p-4">Estudante Matriculado</th>
+                                        <th class="p-4 text-center">AV 1</th>
+                                        <th class="p-4 text-center">AV 2</th>
+                                        <th class="p-4 text-center">AV 3</th>
+                                        <th class="p-4 text-center">AV 4</th>
+                                        <th class="p-4 text-center bg-blue-50 text-blue-900">Média Final</th>
+                                        <th class="p-4 text-center">Liberar no Boletim</th>
+                                        <th class="p-4 text-center">Ação</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100">
+                                    ${alunos.map(a => {
+                                        // Busca registro na planilha de notas de forma estável
+                                        const notaObj = db.notas.find(n => n.aluno_id === a.id && n.turma_id === turma.id) || { av1:'', av2:'', av3:'', av4:'', media:'', publicado:'nao' };
+                                        const isPub = notaObj.publicado === 'sim';
+                                        
+                                        return `
+                                            <tr class="hover:bg-slate-50/50">
+                                                <td class="p-4 font-bold text-slate-700">${a.nome}</td>
+                                                <td class="p-2 text-center"><input type="number" step="0.1" min="0" max="10" id="av1-${a.id}-${turma.id}" value="${notaObj.av1||''}" class="w-14 p-2 border rounded-lg text-center font-bold text-xs bg-slate-50" oninput="recalcularMediaFront('${a.id}','${turma.id}')"></td>
+                                                <td class="p-2 text-center"><input type="number" step="0.1" min="0" max="10" id="av2-${a.id}-${turma.id}" value="${notaObj.av2||''}" class="w-14 p-2 border rounded-lg text-center font-bold text-xs bg-slate-50" oninput="recalcularMediaFront('${a.id}','${turma.id}')"></td>
+                                                <td class="p-2 text-center"><input type="number" step="0.1" min="0" max="10" id="av3-${a.id}-${turma.id}" value="${notaObj.av3||''}" class="w-14 p-2 border rounded-lg text-center font-bold text-xs bg-slate-50" oninput="recalcularMediaFront('${a.id}','${turma.id}')"></td>
+                                                <td class="p-2 text-center"><input type="number" step="0.1" min="0" max="10" id="av4-${a.id}-${turma.id}" value="${notaObj.av4||''}" class="w-14 p-2 border rounded-lg text-center font-bold text-xs bg-slate-50" oninput="recalcularMediaFront('${a.id}','${turma.id}')"></td>
+                                                
+                                                <td class="p-4 text-center font-black text-sm text-[#0f2c59] bg-slate-50/40" id="media-${a.id}-${turma.id}">${notaObj.media || '-'}</td>
+                                                
+                                                <td class="p-4 text-center">
+                                                    <label class="inline-flex items-center justify-center cursor-pointer relative">
+                                                        <input type="checkbox" id="checkpub-${a.id}-${turma.id}" class="sr-only toggle-checkbox" ${isPub?'checked':''} onchange="mudarLabelPublicacao('${a.id}','${turma.id}')">
+                                                        <div class="w-9 h-5 bg-slate-200 rounded-full toggle-label transition-colors"></div>
+                                                        <div class="dot absolute left-0.5 top-0.5 bg-white w-4 h-4 rounded-full transition-transform duration-200 shadow-xs"></div>
+                                                    </label>
+                                                    <span class="block text-[8px] font-black uppercase text-slate-400 mt-1" id="lbl-pub-${a.id}-${turma.id}">${isPub?'Visível':'Oculto'}</span>
+                                                </td>
+                                                <td class="p-4 text-center"><button onclick="salvarNotaUnica('${a.id}','${turma.id}')" class="bg-[#0f2c59] text-white px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase hover:bg-slate-950 transition-colors"><i class="fas fa-save"></i> Gravar</button></td>
+                                            </tr>`;
+                                    }).join('') || '<tr><td colspan="8" class="p-4 text-center text-slate-400 font-bold">Nenhum aluno matriculado nesta matéria.</td></tr>'}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>`;
+            });
+            return html + '</div>';
+        }
+
+        function recalcularMediaFront(alunoId, turmaId) {
+            let soma = 0; let div = 0;
+            ['av1', 'av2', 'av3', 'av4'].forEach(av => {
+                const input = document.getElementById(`${av}-${alunoId}-${turmaId}`);
+                if(input && input.value.trim() !== '') { soma += parseFloat(input.value); div++; }
+            });
+            document.getElementById(`media-${alunoId}-${turmaId}`).innerText = div > 0 ? (soma / div).toFixed(1) : '-';
+        }
+
+        function mudarLabelPublicacao(alunoId, turmaId) {
+            const chk = document.getElementById(`checkpub-${alunoId}-${turmaId}`).checked;
+            document.getElementById(`lbl-pub-${alunoId}-${turmaId}`).innerText = chk ? 'Visível' : 'Oculto';
+        }
+
+        async function salvarNotaUnica(alunoId, turmaId) {
+            const av1 = document.getElementById(`av1-${alunoId}-${turmaId}`).value.trim();
+            const av2 = document.getElementById(`av2-${alunoId}-${turmaId}`).value.trim();
+            const av3 = document.getElementById(`av3-${alunoId}-${turmaId}`).value.trim();
+            const av4 = document.getElementById(`av4-${alunoId}-${turmaId}`).value.trim();
+            const med = document.getElementById(`media-${alunoId}-${turmaId}`).innerText;
+            const pub = document.getElementById(`checkpub-${alunoId}-${turmaId}`).checked ? 'sim' : 'nao';
+
+            const payload = {
+                sheet: 'notas',
+                action: 'insert', // Aciona o algoritmo Upsert Inteligente do Back-end
+                id: `NT-${alunoId}-${turmaId}`,
+                aluno_id: alunoId,
+                turma_id: turmaId,
+                av1, av2, av3, av4,
+                media: med === '-' ? '' : med,
+                publicado: pub
+            };
+
+            // Atualização veloz no banco de memória local
+            const index = db.notas.findIndex(n => n.id === payload.id);
+            if(index >= 0) db.notas[index] = payload; else db.notas.push(payload);
+
+            await mandarFetch(payload);
+            alert("Nota gravada com sucesso!");
+        }
+
+        // =====================================
+        // ALUNOS - ENTREGA DE DEVERES E CONSULTA DE BOLETIM
+        // =====================================
+        function renderAmbienteAluno() {
+            const tIds = String(currentUser.data.turmas).split(',').map(x=>x.trim());
+            const tarefas = db.deveres.filter(d => tIds.includes(d.turma_id));
+            return `
+                <div class="max-w-4xl mx-auto fade-in">
+                    <h2 class="text-xs font-black text-slate-800 mb-6 uppercase tracking-wider"><i class="fas fa-tasks text-[#dac0a3] mr-2"></i> Lista de Atividades e Entregas Escolares</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        ${tarefas.map(d => {
+                            const enviado = db.entregas.find(e => e.dever_id === d.id && e.aluno_id === currentUser.data.id);
+                            const tInfo = db.turmas.find(x => x.id === d.turma_id);
+                            return `
+                                <div class="bg-white border rounded-2xl shadow-xs overflow-hidden flex flex-col justify-between hover-card">
+                                    <div class="bg-slate-900 p-3 text-white flex justify-between items-center text-[10px]"><span class="font-bold text-[#dac0a3] uppercase">${tInfo?.nome || 'Matéria'}</span><span class="font-mono font-bold"><i class="far fa-clock"></i> Prazo: ${String(d.data_limite).split('-').reverse().join('/')}</span></div>
+                                    <div class="p-5 flex-1 flex flex-col justify-between">
+                                        <div><h4 class="font-bold text-slate-800 text-sm mb-2">${d.titulo}</h4><div class="text-[11px] text-slate-600 mb-4 bg-slate-50 p-2.5 rounded-xl border-l-4 border-[#0f2c59] leading-relaxed">${d.descricao}</div></div>
+                                        ${enviado ? `<div class="bg-emerald-50 text-emerald-700 border border-emerald-200 text-center py-2 text-xs font-bold rounded-xl"><i class="fas fa-check-circle mr-1"></i> Atividade Protocolada</div>`
+                                        : `<div><label class="text-[9px] font-black text-slate-400 uppercase mb-1 block">Insira o link da sua resposta (Google Drive/OneDrive)</label>
+                                           <input type="url" id="link-dev-${d.id}" class="w-full p-2 border rounded-xl text-xs bg-slate-50 outline-none mb-2 focus:bg-white" placeholder="https://...">
+                                           <button onclick="submeterDeverAlu('${d.id}')" class="w-full bg-[#0f2c59] text-white py-2 rounded-xl font-bold text-xs uppercase hover:bg-slate-950">Confirmar Entrega</button></div>`}
+                                    </div>
+                                </div>`;
+                        }).join('') || '<div class="col-span-2 text-center py-12 text-xs text-slate-400 font-bold uppercase">Nenhum dever atribuído à sua grade.</div>'}
+                    </div>
+                </div>`;
+        }
+
+        async function submeterDeverAlu(dId) {
+            const url = document.getElementById(`link-dev-${dId}`).value.trim();
+            if(!url || !url.startsWith('http')) return alert("Por favor, forneça um link de URL válido.");
+            const entregaObj = { sheet: 'entregas', action: 'insert', id: 'ENT-' + Date.now(), dever_id: dId, aluno_id: currentUser.data.id, arquivo_url: url };
+            db.entregas.push(entregaObj); await mandarFetch(entregaObj); alert("Trabalho postado com sucesso!"); carregarTela('meus_deveres');
+        }
+
+        function renderBoletimAluno() {
+            const tIds = String(currentUser.data.turmas).split(',').map(x=>x.trim());
+            const turmas = db.turmas.filter(t => tIds.includes(t.id));
+            return `
+                <div class="max-w-2xl mx-auto fade-in">
+                    <div class="text-right mb-4"><button onclick="html2pdf().set({margin:10,filename:'Boletim_UFGA.pdf'}).from(document.getElementById('boletim-doc')).save()" class="py-2 px-4 bg-[#0f2c59] text-white font-bold rounded-xl text-xs uppercase hover:bg-slate-950"><i class="fas fa-file-pdf mr-1"></i> Exportar em PDF</button></div>
+                    <div id="boletim-doc" class="bg-white p-10 border rounded-2xl shadow-sm">
+                        <div class="text-center mb-6 border-b pb-4">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/Coat_of_arms_of_Brazil.svg/500px-Coat_of_arms_of_Brazil.svg.png" class="w-16 mx-auto mb-3" alt="Brasão">
+                            <h2 class="text-base font-black uppercase text-slate-900 tracking-wider">Boletim Escolar Digital de Rendimento</h2>
+                            <p class="text-[9px] font-bold text-slate-400 uppercase">Universidade Federal de Águas Lindas de Goiás</p>
+                        </div>
+                        <div class="bg-slate-50 p-3 rounded-xl border flex justify-between text-xs font-semibold text-slate-700 mb-6">
+                            <div><span class="block text-[8px] uppercase text-slate-400 font-bold">Estudante</span> ${currentUser.data.nome}</div>
+                            <div class="text-right"><span class="block text-[8px] uppercase text-slate-400 font-bold">Matrícula</span> ${currentUser.data.id}</div>
+                        </div>
+                        <table class="w-full text-left text-xs border-collapse rounded-xl overflow-hidden">
+                            <thead class="bg-slate-900 text-white uppercase text-[9px]"><tr><th class="p-3">Componente Curricular / Disciplina</th><th class="p-3 text-center w-24">AV1</th><th class="p-3 text-center w-24">AV2</th><th class="p-3 text-center w-24">AV3</th><th class="p-3 text-center w-24">AV4</th><th class="p-3 text-center w-32 bg-slate-950">Média Final</th></tr></thead>
+                            <tbody class="border text-slate-700 bg-white">
+                                ${turmas.map(t => {
+                                    const nota = db.notas.find(n => n.aluno_id === currentUser.data.id && n.turma_id === t.id);
+                                    if(!nota || nota.publicado !== 'sim') {
+                                        return `<tr class="border-b bg-slate-50/50"><td class="p-3 font-bold border-r text-slate-400">${t.nome}</td><td colspan="5" class="p-3 text-center text-[10px] font-bold italic text-slate-400"><i class="fas fa-lock mr-1"></i> Notas Ocultas pelo Professor</td></tr>`;
+                                    }
+                                    const m = parseFloat(nota.media || 0);
+                                    return `
+                                        <tr class="border-b hover:bg-slate-50">
+                                            <td class="p-3 font-bold border-r">${t.nome}</td>
+                                            <td class="p-3 text-center border-r">${nota.av1 || '-'}</td>
+                                            <td class="p-3 text-center border-r">${nota.av2 || '-'}</td>
+                                            <td class="p-3 text-center border-r">${nota.av3 || '-'}</td>
+                                            <td class="p-3 text-center border-r">${nota.av4 || '-'}</td>
+                                            <td class="p-3 text-center font-black text-base bg-slate-50 ${m>=6?'text-emerald-700':'text-rose-600'}">${nota.media || '-'}</td>
+                                        </tr>`;
+                                }).join('') || '<tr><td colspan="6" class="p-3 text-center font-bold text-slate-400">Nenhuma matéria registrada.</td></tr>'}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>`;
+        }
+
+        window.onload = loadDB;
+    </script>
+</body>
+</html>
